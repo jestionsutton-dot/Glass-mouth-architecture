@@ -3,7 +3,18 @@ import hashlib
 import json
 import os
 
-SECRET_KEY = b"SUTTON_STANDARD_SECRET_KEY"
+def _load_secret_key() -> bytes:
+    """Load HMAC key from environment; fail closed if unset/empty."""
+    value = os.environ.get("GLASS_MOUTH_HMAC_KEY", "")
+    if not value:
+        raise SystemExit(
+            "ERROR: GLASS_MOUTH_HMAC_KEY is not set. "
+            "Set it in your environment (see .env.example); never commit a real key."
+        )
+    return value.encode("utf-8")
+
+
+SECRET_KEY = _load_secret_key()
 LEDGER_PATH = "vault_audit_ledger.ndjson"
 
 def verify_ledger():

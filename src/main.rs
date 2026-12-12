@@ -91,7 +91,17 @@ fn main() {
     let violation = args.get(1).map(|s| s.as_str()).unwrap_or("UNKNOWN_VIOLATION");
     let payload = args.get(2).map(|s| s.as_str()).unwrap_or("No payload summary provided");
 
-    let mut vault = VaultLedger::new("SUTTON_STANDARD_SECRET_KEY", "vault_audit_ledger.ndjson");
+    let mut vault = {
+        let secret = env::var("GLASS_MOUTH_HMAC_KEY").unwrap_or_else(|_| {
+            eprintln!("ERROR: GLASS_MOUTH_HMAC_KEY is not set. Set it in your environment (see .env.example); never commit a real key.");
+            std::process::exit(1);
+        });
+        if secret.is_empty() {
+            eprintln!("ERROR: GLASS_MOUTH_HMAC_KEY is empty.");
+            std::process::exit(1);
+        }
+        VaultLedger::new(&secret, "vault_audit_ledger.ndjson")
+    };
     let record = vault.record_violation(violation, payload);
 
     println!("[+] VAULT ANCHOR COMMITTED [Turn ID: {} | Hash: {}]", record.turn_id, &record.hash[..16]);
